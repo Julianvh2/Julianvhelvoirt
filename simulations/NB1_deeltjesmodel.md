@@ -42,7 +42,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # Beginwaarden
-dt = 0.0001                  #s
+dt = 0.01                  #s
 t_e = 10                   #s
 N = int(t_e/dt)+1
 t = np.arange(0,t_e+dt,dt) #s
@@ -255,72 +255,21 @@ particle_array = []
 #1
 
 for start_x in range(10):
-
     particle_array.append(ParticleClass(m=1.0, v=[np.random.uniform(-5,5), np.random.uniform(-0.5,0.5)], r=[start_x, 0.0],R=1.0))
 
-
-
 for particle in particle_array:
-
     x_pad = [particle.r[0]]
-
     y_pad = [particle.r[1]]
-
-
-
     for stap in range(5):
-
         particle.update_position(np.random.uniform(0,1))
-
         x_pad.append(particle.r[0])
-
         y_pad.append(particle.r[1])
 
     plt.plot(x_pad,y_pad,'o-')
-
     plt.xlabel('x')
-
     plt.ylabel('y')
 ```
 
-
-```python
-particle_array = []
-
-x_start = range(10)
-y_start = range(10)
-
-x_waarden = np.arange(0,10,1)
-y_waarden = np.arange(0,10,1)
-
-for i in range(len(x_waarden)):
-    start_x = x_waarden[i]
-    start_y = y_waarden[i]
-    
-    particle_array.append(ParticleClass(
-        m=1.0,
-        v=[np.random.uniform(-5, 5), np.random.uniform(-0.5, 0.5)],
-        r=[start_x, start_y],
-        R=1.0))
-
-
-# for start_x, start_y in zip(x_waarden, y_waarden):
-#         particle_array.append(ParticleClass(m=1.0, v=[np.random.uniform(-5,5), np.random.uniform(-0.5,0.5)], r=[start_x, start_y],R=1.0))
-
-for particle in particle_array:
-    x_pad = [particle.r[0]]
-    y_pad = [particle.r[1]]
-
-    for stap in range(5):
-        particle.update_position(1.0)
-        x_pad.append(particle.r[0])
-        y_pad.append(particle.r[1])
-    plt.plot(x_pad,y_pad,'o-')
-    plt.plot(x_pad[0],y_pad[0],'rx')
-    plt.xlabel('x')
-    plt.ylabel('y')
-
-```
 
 Onze simulaties worden snel “zwaar”. Er moeten veel berekeningen gedaan worden en dat kost nu eenmaal tijd. Nu is het wel zo dat sommige berekeningen meer tijd kosten dan anderen. Om te kijken of een stukje code geoptimaliseerd kan worden, moeten we een timer maken. Dat kan met onderstaande code:
 
@@ -883,8 +832,7 @@ Nu je een beetje weet hoe een numeriek model werkt, hoe je boundaries kunt opgev
 Jouw antwoord.
 ```
 
-
-```
+```python
 # Define a class for a particle
 
 # Maken van de class met botsing
@@ -905,8 +853,7 @@ class ParticleClass:
         return  dx**2+dy**2 < rr**2 
 ```
 
-
-```
+```python
 # Simulation parameters
 dt = 0.1         # time step
 num_steps = 200  # number of time steps
@@ -979,6 +926,9 @@ from IPython.display import HTML
 HTML(ani.to_jshtml())
 ```
 
+<!-- #region -->
+
+
 Terug naar ons vraagstuk... 
 we willen een simulatie waarbij een deeltje met een massa $m_1$ en snelheid $v_1$ op een andere stilstaand deeltje met massa $m_2$ botst.
 Deeltje twee beweegt naar een muur, botst tegen de muur en beweegt richting deeltje 1 en botst tegen dit deeltje.
@@ -1036,9 +986,9 @@ Wat is de beperkende factor in ons script om het aantal botsingen als functie va
 Jouw antwoord
 ```
 
+<!-- #endregion -->
 
-
-```
+```python
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
@@ -1104,7 +1054,7 @@ def update(frame):
 
     #collision detection and response
     if particleA.collide_detection(particleB):
-        vA, vB, mA, mB, rA, rB = parif ticleA.v, particleB.v, particleA.m, particleB.m, particleA.r, particleB.r
+        vA, vB, mA, mB, rA, rB = particleA.v, particleB.v, particleA.m, particleB.m, particleA.r, particleB.r
         vA_new = vA - 2 * mB / (mA + mB) * np.dot(vA - vB, rA - rB) / (1e-12+np.linalg.norm(rA - rB))**2 * (rA - rB)
         vB_new = vB - 2 * mA / (mA + mB) * np.dot(vB - vA, rB - rA) / (1e-12+np.linalg.norm(rB - rA))**2 * (rB - rA)
         particleA.v = vA_new
@@ -1129,21 +1079,21 @@ def update(frame):
     counter_text.set_text(f"Collisions: {counter}")
     return dot, counter_text
 # Create animation
-ani = FuncAnimation(fig, update, frames=range(200), init_func=init, blit=True, interval=50)
+ani = FuncAnimation(fig, update, frames=range(220), init_func=init, blit=True, interval=50)
 
 # For Jupyter notebook:
 from IPython.display import HTML
-HTML(ani.to_jshtml())
+video = HTML(ani.to_jshtml())
 print(q+n+b)
+video 
 ```
+
 
 ```{exercise}
 Pas de bovenstaande code aan zodat $m_1 = 1$ en $m_2 = 50$. Run de code en geef hieronder als integer aan hoeveel botsingen totaal hebben plaats gevonden. Let op! Het kan zijn dat je voor het precies antwoord nog wat dingen moet aanpassen...
 ```
 
-
-
-```
+```python
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
@@ -1246,4 +1196,12 @@ video
 
 ```{exercise}
 Klaar? Bekijk de twee versies, kies de beste en doe een `Pull Request` naar `Main`. Je partner reviewt de code, doet eventueel suggesties. Je partner is ook degene die uiteindelijke  de Pull Request goed keurt.
+```
+
+```python
+print('finito')
+```
+
+```python
+
 ```
