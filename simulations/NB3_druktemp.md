@@ -223,7 +223,15 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 ```python tags=["NB3_tempfun"]
 def temperature(particles) -> float:
     temp = 0.0 
-    ### YOUR CODE HERE ###
+    k = 1.380649e-23
+    total_kin_energy = 0
+    # Som van de kinetische energie van alle deeltjes
+    for p in particles:
+        total_kin_energy += p.kin_energy
+        
+    # Bereken het gemiddelde en daarmee temperatuur
+    avg_kin_energy = total_kin_energy / len(particles)
+    temp = avg_kin_energy / k
     return temp
 ```
 
@@ -235,24 +243,43 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 ```
 <!-- #endregion -->
 
-```python tags=["NB3_check_const_temp"]
-# ruimte voor uitwerking
+```python
+# Juiste waarden uit NB2 
+schaal_massa = 4.65e-26      # kg (massa van 1 stikstofmolecuul)
+schaal_lengte = 1.0e-9       # m  
+schaal_snelheid = 400.0      # m/s
+schaal_tijd = schaal_lengte / schaal_snelheid  # s
 
+# Temperatuur berekening van opdracht 1 opnieuw, met de juiste waardes
+def temperature_SI(particles) -> float:
+    k = 1.380649e-23
+    total_kin_energy = 0.0
+    
+    for p in particles:
+        total_kin_energy += p.kin_energy * schaal_massa * (schaal_snelheid**2)
+        
+    avg_kin_energy = total_kin_energy / len(particles)
+    temp = avg_kin_energy / k
+    return temp
+```
+
+```python tags=["NB3_check_const_temp"]
+# Ruimte voor uitwerking
 particles = []
 temperatures = np.zeros(100, dtype=float)
-times = np.linspace(1, 100, 100)
+times = np.linspace(1, 100, 100)* DT * schaal_tijd
 
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
-    # vastleggen van temperatuur per tijdstap
-    ### YOUR CODE HERE ###
-
+    # Vastleggen van temperatuur per tijdstap
+    temperatures[i] = temperature_SI(particles)
 plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
-# plotten van tijd tegen temperatuur
-### YOUR CODE HERE ###
+plt.xlabel('Time (s)')
+plt.ylabel('Temperature (K)')
+# Plotten van tijd tegen temperatuur
+plt.plot(times,temperatures)
+plt.ylim(200,340)
 plt.show()
 ```
 
@@ -347,17 +374,19 @@ particles = []
 pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
-### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
 
 plt.figure()
 plt.xlabel('Time [step]')
 plt.ylabel('Pressure [a.u.]')
-
 plt.plot(times, pressures, '-r')
-
 plt.show()
-
 ```
+
+Op de meeste tijdstappen raakt geen enkel deeltje een wand, waardoor de geleverde stoot $\Delta p = 0$ is en de berekende druk op $0$ blijft liggen. In het echt zou je miljarden deeltjes hebben en dus constante botsingen met de wand, want zal resulteren in een constante, vlakke lijn.
 
 <!-- #region tags=[] -->
 ## Verbeteren van code: middelen
@@ -376,8 +405,23 @@ Zet je initiële waarden weer terug.
 <!-- #endregion -->
 
 ```python tags=[]
-### YOUR CODE HERE ###
+# N = 400
+# BOX_SIZE_0 = 10 * np.sqrt(10)   # Oppervlak 10x zo groot zodat de dichtheid/druk gelijk blijft
 
+particles = []
+pressures = np.zeros(100, dtype=float)
+times = np.linspace(1, 100, 100)
+
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+plt.plot(times, pressures, '-r')
+plt.show()
 ```
 
 Een goedkoper alternatief bestaat uit het middelen van de druk over de tijd.
@@ -425,7 +469,16 @@ times = np.linspace(1, N_steps, N_steps)
 
 create_particles(particles)
 
-### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+plt.plot(times, pressures, '-r')
+plt.show()
 
 ```
 
@@ -437,7 +490,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+Ten eerste wordt de druk hier berekend in een 2-dimensionale opstelling, i.p.v. 3-dimensionaal. Bovendien is de gekozen dichtheid en aantal deeltjes voor deze simulate niet in overeenkomst met de reële waarden.  
 ```
 
 
@@ -449,7 +502,9 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+Het heet een voortschrijdend gemiddelde omdat de berekening bij elke nieuwe waarde voortschrijdt naar de nieuwste meetwaarde, zodat je een doorlopend gemiddelde krijgt in plaats van één vast getal achteraf. 
+
+Het is exponentieel omdat de oude waarde bij elke stap wordt vermenigvuldigd met $(1 - \alpha)$. Na $k$ stappen weegt een oude botsing dus nog maar mee met $(1 - \alpha)^k$. Omdat de tijd in de exponent staat, neemt de invloed van oude pieken exponentieel af. In de grafiek zie je dit ook terug in de exponentieel dalende lijn op momenten dat er even geen deeltje tegen de wand botst.
 ```
 
 
@@ -479,7 +534,23 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 ```
 
 ```python
-### YOUR CODE HERE ###
+# 1. Gemiddelde gemeten druk uit simulatie 
+P_simulatie = np.mean(pressures)
+
+# 2. Theoretische druk berekenen 
+A = BOX_SIZE_0**2                          # Oppervlakte van de 2D-doos
+m = particles[0].m                         # Massa van een deeltje (1.0)
+
+# Bereken <v^2> met v_x^2 + v_y^2 voor elk deeltje 
+som_v_kwadraat = 0.0
+for p in particles:
+    som_v_kwadraat += np.dot(p.v, p.v)
+v_kwadraat_gem = som_v_kwadraat / N
+
+P_theorie = (m * N / A) * (v_kwadraat_gem / 2)
+
+print(f"Druk uit simulatie: {P_simulatie:.3f}")
+print(f"Druk uit theorie: {P_theorie:.3f}")
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -492,8 +563,16 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 
 ```{solution} ex-druktemp9b
-Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+In 3D wordt het oppervlak $A$ het volume $V = l^3$ en wordt de snelheid verdeeld over 3 richtingen ($\langle v_x^2 \rangle = \frac{1}{3}\langle v^2 \rangle$):
+
+$$\langle P \rangle = \frac{mN}{V} \frac{\langle v^2 \rangle}{3} \implies PV = \frac{1}{3} N m \langle v^2 \rangle$$
+
+**Relatie met het thermodynamische model:**
+Uit de temperatuurformule (met $f = 3$ vrijheidsgraden in 3D) krijgen we de volgende formule:
+
+$$\frac{3}{2} k_B T = \frac{1}{2} m \langle v^2 \rangle \implies m \langle v^2 \rangle = 3 k_B T$$
+
+De relatie tussen de macroscopische en microscopische constanten is dus $k_B T = \frac{1}{3} m \langle v^2 \rangle$.
 ```
 
 
@@ -515,16 +594,6 @@ Je ziet dat de druk een statistisch bepaalde grootheid is die met de tijd variee
 
 
 ```python
-
-```
-
-```python
-### YOUR CODE HERE ###
-```
-
-```python
-
-
 
 ```
 
