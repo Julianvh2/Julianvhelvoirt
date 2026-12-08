@@ -160,14 +160,12 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 ```
 
 ```python tags=["NB4_uniform_particles"]
-# jouw antwoord
-
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
     for i in range(N):
         vx = 0.0
-        vy = np.random.choice([-1, 1]) * V_0  # Of simpelweg: vy = V_0
+        vy = np.random.choice([-1, 1]) * V_0 
         pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
         particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
 ```
@@ -179,8 +177,6 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```
 
 ```python tags=["NB4_numsteps"]
-# Jouw antwoord
-
 def calculate_num_steps():
    return int((2*BOX_SIZE_0/V_0)/DT)
 
@@ -194,7 +190,7 @@ ekin_y = []
 times = []
 
 for step in range(num_steps):
-    # Bereken som van kinetische energie in x- en y-richting per stap 
+    # Som kinetische energie in x- en y-richting per stap 
     ek_x = np.mean([0.5 * p.m * p.v[0]**2 for p in particles])
     ek_y = np.mean([0.5 * p.m * p.v[1]**2 for p in particles])
     
@@ -377,8 +373,6 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 ```
 
 ```python tags=["NB4_maxwell2d"]
-# Jouw antwoord
-
 particles = []
 num_bins = 20
 tot_counts = np.zeros(num_bins, dtype=float)
@@ -398,14 +392,46 @@ for i in range(5000):
 
 norm_counts = tot_counts / 20
 
+# Bereken de middelpunten van de bins (zodat we 20 middelpunten overhouden, ipv 21 randen)
+bin_centers = 0.5 * (bins[:-1] + bins[1:])
+
+# Curve fitten
 def maxwell2d(v,a):
-### YOUR CODE HERE ###
+    return a * v * np.exp(-0.5 * a * v**2)
+
+popt, pcov = curve_fit(maxwell2d, bin_centers, norm_counts)
+a_fit = popt[0]
+a_err = np.sqrt(pcov[0, 0])
+
+# Bereken kB*T (want er is geen waarde gespecificeerd voor kB en de andere gebruikte waarden zijn irreëel)
+m = particles[0].m
+kT = m / a_fit
+kT_err = (m / a_fit**2) * a_err
+print(f"Gefitte parameter a = {a_fit:.3f} +/- {a_err:.3f}")
+print(f"k_B * T = {kT:.3f} +/- {kT_err:.3f}")
+
+# Histogram met de gefitte curve er overheen
+plt.stairs(norm_counts, bins, fill='True')
+v_as = np.linspace(0, 3*V_0, 200)
+plt.plot(v_as, maxwell2d(v_as, a_fit), 'r-', label=f'Fit (kT = {kT:.3f})')
+plt.legend()
+plt.show()
 ```
 
 ```{exercise}
 :label: ex-boltzmann-4
 Controleer of de temperatuur van de verdeling klopt met je verwachting en overeenkomt met de constanten die je bovenaan hebt gekozen. Daarna kun je de opdracht pushen naar GitHub en een merge doen. Ga je voor excellent? Doe dan eerst onderstaande opdracht.
 ```
+
+**Solution to exercise 4:**
+
+De theoretische waarde voor $k_B \cdot T$:
+
+$$
+E_{\text{kin}} = k_B \cdot T = \frac{1}{2} m V_0^2 = \frac{1}{2} \cdot 1{,}0 \cdot 1^2 = 0{,}5
+$$
+
+De gevonden waarde uit de gefitte parameter is $0{,}500 \pm 0{,}036$. Dit komt dus overeen met de theoretische waarde.
 
 
 ```{exercise} 🌶 Uitbreiding
@@ -416,8 +442,4 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 - Splits het snelheidshistogram in twee kleuren: voor elke massa een aparte kleur.
 - Vind de juiste grootheid, zodat de twee histogrammen voor de verschillende massa's er hetzelfde uitzien en over elkaar vallen.
 - Bedenk zelf een interessante uitbreiding.
-```
-
-```python tags=["NB4_excellent"]
-
 ```
